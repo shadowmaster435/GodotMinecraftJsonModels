@@ -12,7 +12,7 @@ enum ModelFace{UP, DOWN, NORTH, SOUTH, EAST, WEST}
 var texture_size: Vector2i = Vector2i(16,16)
 var texture_map: Dictionary[Texture2D, Vector2i]
 var atlas_texture_size: Vector2i
-var atlas: ImageTexture
+@export var atlas: ImageTexture
 
 #region Json Parsing
 func _parse_face(from: Vector3, to: Vector3, dict: Dictionary) -> Dictionary[ModelFace, Array]:
@@ -203,24 +203,23 @@ func _stitch_texture():
 	if data is not Dictionary: return
 	data = data as Dictionary
 	var tex = data.get("textures")
+	tex.erase("particle")
 	if (data.has("texture_size")): texture_size = Vector2i(data["texture_size"][0], data["texture_size"][1])
 	var grid_size = ceil(sqrt(tex.size())) as int
 	var i = 0
-	for key in textures.values():
-		var x = i % grid_size
-		@warning_ignore("integer_division")
-		var y = i / grid_size
-		texture_map[key] = Vector2i(x, y) * texture_size
-
-		i += 1
 	atlas_texture_size = grid_size * texture_size
 	var image = Image.create(
 		atlas_texture_size.x,
 		atlas_texture_size.y,
 		false, Image.FORMAT_RGBA8
 	)
+
 	for texture: Texture2D in textures.values():
-		image.blit_rect(texture.get_image(), Rect2i(
+		var img = texture.get_image()
+		if (img.is_compressed()):
+			img.decompress()
+		img.convert(Image.FORMAT_RGBA8)
+		image.blit_rect(img, Rect2i(
 			Vector2i.ZERO,
 			texture_size
 		), texture_map[texture])
